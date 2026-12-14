@@ -160,6 +160,36 @@ class FileDerivativeTest extends AbstractHttpControllerTestCase
         $this->assertSame(1, $summary['existing']);
     }
 
+    public function testMissingOnlyRepairsStoredDigitalObjectFlagBeforeSkipping(): void
+    {
+        // Exercise the same rebuild call as processDigitalObjects() without
+        // requiring the optional module. Media exposes the same flag and ID.
+        $entity = new Media();
+        $entity->setStorageId('stored-object');
+        $entity->setHasOriginal(true);
+        $entity->setHasThumbnails(false);
+
+        $service = $this->createMock(ManagedThumbnails::class);
+        $service->expects($this->exactly(2))->method('complete')->with('stored-object')->willReturn(true);
+        $service->expects($this->never())->method('regenerate');
+        $em = $this->createMock(\Doctrine\ORM\EntityManagerInterface::class);
+        $em->expects($this->once())->method('persist')->with($this->identicalTo($entity));
+
+        $job = new class(new \Omeka\Entity\Job(), $this->getApplicationServiceLocator()) extends FileDerivative {
+            public function rebuildMissing($entity, $service, $em): bool
+            {
+                $this->thumbnails = $service;
+                $this->entityManager = $em;
+                return $this->rebuild($entity, true);
+            }
+        };
+
+        $this->assertFalse($job->rebuildMissing($entity, $service, $em));
+        $this->assertTrue($entity->hasThumbnails());
+        // A second pass still skips the files and needs no further write.
+        $this->assertFalse($job->rebuildMissing($entity, $service, $em));
+    }
+
     public function testForcedRegenerationRespectsFlagFilterAndStop(): void
     {
         $ids = $this->createMediaWithoutThumbnails(3);

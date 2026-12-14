@@ -286,6 +286,10 @@ class FileDerivative extends AbstractCheck
             throw new ManagedFileException('Missing storage ID.');
         }
         if ($skipExisting && (!$source || $entity->hasThumbnails()) && $this->thumbnails->complete($id)) {
+            if (!$entity->hasThumbnails()) {
+                $entity->setHasThumbnails(true);
+                $this->entityManager->persist($entity);
+            }
             return false;
         }
         if ($source) {
