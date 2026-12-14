@@ -2,6 +2,8 @@
 
 namespace EasyAdmin\Job;
 
+use EasyAdmin\File\ManagedFileException;
+use EasyAdmin\File\ManagedThumbnails;
 use Omeka\Job\AbstractJob;
 
 /**
@@ -41,15 +43,12 @@ class FileDerivativeBulkUpload extends AbstractJob
         // The api cannot update value "has_thumbnails", so use entity manager.
 
         /**
-         * @var \Omeka\File\TempFileFactory $tempFileFactory
          * @var \Doctrine\ORM\EntityManager $entityManager
          * @var \Doctrine\ORM\EntityRepository $mediaRepository
          */
-        $tempFileFactory = $services->get('Omeka\File\TempFileFactory');
+        $thumbnails = $services->get(ManagedThumbnails::class);
         $entityManager = $services->get('Omeka\EntityManager');
         $mediaRepository = $entityManager->getRepository(\Omeka\Entity\Media::class);
-
-        $basePath = $services->get('Config')['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
 
         $itemId = (int) $this->getArg('item_id');
         if (!$itemId) {
@@ -82,41 +81,24 @@ class FileDerivativeBulkUpload extends AbstractJob
 
         /** @var \Omeka\Entity\Media $media */
         foreach ($medias as $key => $media) {
-            // Thumbnails are created only if the original file exists.
-            $filename = $media->getFilename();
-            $sourcePath = $basePath . '/original/' . $filename;
+            if ($this->job->getId() && $this->shouldStop()) {
+                $entityManager->flush();
+                return;
+            }
 
-            // To avoid multiple processes, update the ingester in all cases.
+            // Even failed uploads leave the deferred queue, as before.
             $media->setIngester('bulk_uploaded');
-
-            if (!file_exists($sourcePath)) {
+            try {
+                $thumbnails->regenerate($media);
+                $media->setHasThumbnails(true);
+            } catch (\Throwable $e) {
                 $logger->err(
-                    'Media #{media_id}: the original file "{filename}" does not exist.', // @translate
-                    ['media_id' => $media->getId(), 'filename' => $filename]
+                    'Media #{media_id}: thumbnail processing failed: {reason}', // @translate
+                    [
+                        'media_id' => $media->getId(),
+                        'reason' => $e instanceof ManagedFileException ? $e->getMessage() : get_class($e),
+                    ]
                 );
-            } elseif (!is_readable($sourcePath)) {
-                $logger->err(
-                    'Media #{media_id}: the original file "{filename}" is not readable.', // @translate
-                    ['media_id' => $media->getId(), 'filename' => $filename]
-                );
-            } else {
-                // Do the process.
-                $tempFile = $tempFileFactory->build();
-                $tempFile->setTempPath($sourcePath);
-                $tempFile->setSourceName($media->getSource());
-                $tempFile->setStorageId($media->getStorageId());
-                $result = $tempFile->storeThumbnails();
-                // No deletion of course.
-
-                // Update the media.
-                if ($result) {
-                    $media->setHasThumbnails(true);
-                } else {
-                    $logger->err(
-                        'Media #{media_id}: an issue occurred during thumbnail creation or it is not thumbnailable.', // @translate
-                        ['media_id' => $media->getId()]
-                    );
-                }
             }
 
             $entityManager->persist($media);

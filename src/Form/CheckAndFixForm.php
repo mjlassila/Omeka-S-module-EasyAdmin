@@ -896,9 +896,9 @@ class CheckAndFixForm extends Form
                 'type' => Element\MultiCheckbox::class,
                 'options' => [
                     'label' => 'Types of media to rebuild', // @translate
-                    'info' => 'Uncheck "Local originals" to rebuild only remote sources. Local originals covers any media with a stored original file (file, upload, url, bulkimport, etc.). Remote thumbnails are refetched from the source for each selected ingester.', // @translate
+                    'info' => 'Select "Stored originals" for files managed by Omeka, including cloud storage. For media without stored originals, select the ingesters to refetch thumbnails from their sources.', // @translate
                     'value_options' => [
-                        'has_original' => 'Local originals (any ingester)', // @translate
+                        'has_original' => 'Stored originals (any ingester)', // @translate
                         'iiif' => 'IIIF Image', // @translate
                         'iiif_presentation' => 'IIIF Presentation', // @translate
                         'oembed' => 'oEmbed', // @translate

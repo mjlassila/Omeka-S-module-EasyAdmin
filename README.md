@@ -114,6 +114,18 @@ The module adds options in the main settings:
 - base URI of the files and emails of a test copy (section "Maintenance and
   tests", see below).
 
+### Rebuild thumbnails
+
+In Check and fix, choose **Thumbnails (derivatives) → Rebuild** and select
+**Stored originals (any ingester)** for both local files and AnyCloud.
+To repair deleted JPEGs even when Omeka still marks the media as having
+thumbnails, choose **Only missing thumbnails** and leave the database
+filter unchecked. Choose **All thumbnails** after changing dimensions.
+The separate terminal rebuild requires local files.
+
+See [thumbnail regeneration](docs/thumbnail-regeneration.md) for storage
+access, failure recovery and an optional S3 integration test.
+
 ### Bulk upload
 
 Files can be uploaded in the resource form without the limits of the server on

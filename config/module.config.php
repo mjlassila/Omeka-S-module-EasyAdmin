@@ -18,6 +18,7 @@ return [
         ],
         'factories' => [
             'Omeka\HttpClient' => Service\HttpClientFactory::class,
+            File\ManagedThumbnails::class => Service\File\ManagedThumbnailsFactory::class,
             'EasyAdmin\File\Thumbnailer\Configured' => Service\File\Thumbnailer\ConfiguredThumbnailerFactory::class,
             'EasyAdmin\JobLogCounter' => Service\Stdlib\JobLogCounterFactory::class,
         ],
